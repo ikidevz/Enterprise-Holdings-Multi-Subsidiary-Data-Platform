@@ -1,0 +1,570 @@
+version: 2
+models:
+  # ============================================================
+  # SUB_A: Retail
+  # ============================================================
+  - name: stg_sub_a_sales
+    description: "Deduped, business-keyed SUB_A sales transactions."
+    columns:
+      - name: sales_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: order_id
+        tests: [not_null]
+      - name: order_date
+        tests: [not_null]
+      - name: customer_id
+        tests: [not_null]
+      - name: channel
+        tests:
+          - accepted_values: { values: ["in-store", "online", "mobile-app"] }
+      - name: category
+        tests:
+          - accepted_values:
+              {
+                values: ["grocery", "apparel", "electronics", "home", "beauty"],
+              }
+      - name: qty
+        tests: [not_null]
+      - name: unit_price
+        tests: [not_null]
+      - name: net_sales
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  - name: stg_sub_a_customers
+    description: "Deduped SUB_A customer master."
+    columns:
+      - name: customer_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_id
+        tests: [not_null]
+      - name: full_name
+        tests: [not_null]
+      - name: segment
+        tests:
+          - accepted_values: { values: ["VIP", "Regular", "New", "At-Risk"] }
+      - name: is_active
+        tests: [not_null]
+
+  # ============================================================
+  # SUB_B: Logistics
+  # ============================================================
+  - name: stg_sub_b_clients
+    description: "Deduped SUB_B client master."
+    columns:
+      - name: client_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: client_id
+        tests: [not_null]
+      - name: company_name
+        tests: [not_null]
+      - name: industry
+        tests:
+          - accepted_values:
+              {
+                values:
+                  ["retail", "manufacturing", "fmcg", "pharma", "e-commerce"],
+              }
+      - name: is_active
+        tests: [not_null]
+
+  - name: stg_sub_b_shipments
+    description: "Deduped, business-keyed SUB_B shipments."
+    columns:
+      - name: shipment_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: shipment_id
+        tests: [not_null]
+      - name: client_id
+        tests: [not_null]
+      - name: service_type
+        tests:
+          - accepted_values:
+              { values: ["standard", "express", "same-day", "freight"] }
+      - name: ship_date
+        tests: [not_null]
+      - name: delay_days
+        tests: [not_null]
+      - name: freight_revenue
+        tests: [not_null]
+      - name: total_revenue
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  # ============================================================
+  # SUB_C: Financial Services
+  # ============================================================
+  - name: stg_sub_c_borrowers
+    description: "Deduped SUB_C borrower master."
+    columns:
+      - name: borrower_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: borrower_id
+        tests: [not_null]
+      - name: employment_type
+        tests:
+          - accepted_values:
+              { values: ["employed", "self-employed", "business-owner", "ofw"] }
+      - name: credit_score
+        tests: [not_null]
+      - name: is_active
+        tests: [not_null]
+
+  - name: stg_sub_c_loans
+    description: "Deduped, business-keyed SUB_C loan accounts."
+    columns:
+      - name: loan_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: loan_id
+        tests: [not_null]
+      - name: borrower_id
+        tests: [not_null]
+      - name: loan_type
+        tests:
+          - accepted_values:
+              { values: ["personal", "auto", "housing", "sme-working-capital"] }
+      - name: principal_amount
+        tests: [not_null]
+      - name: outstanding_balance
+        tests: [not_null]
+      - name: loan_status
+        tests:
+          - accepted_values: { values: ["current", "past-due", "written-off"] }
+      - name: days_past_due
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  # ============================================================
+  # SUB_D: Industrials
+  # ============================================================
+  - name: stg_sub_d_customers
+    description: "Deduped SUB_D customer master."
+    columns:
+      - name: customer_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_id
+        tests: [not_null]
+      - name: industry
+        tests:
+          - accepted_values:
+              {
+                values:
+                  [
+                    "construction",
+                    "automotive",
+                    "electronics-oem",
+                    "agri-processing",
+                  ],
+              }
+      - name: payment_terms
+        tests:
+          - accepted_values: { values: ["NET30", "NET45", "NET60", "COD"] }
+      - name: is_active
+        tests: [not_null]
+
+  - name: stg_sub_d_orders
+    description: "Deduped, business-keyed SUB_D sales orders."
+    columns:
+      - name: order_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: order_num
+        tests: [not_null]
+      - name: customer_id
+        tests: [not_null]
+      - name: plant
+        tests:
+          - accepted_values:
+              {
+                values:
+                  [
+                    "PLANT-BATANGAS",
+                    "PLANT-LAGUNA",
+                    "PLANT-CAVITE",
+                    "PLANT-BULACAN",
+                    "PLANT-PAMPANGA",
+                    "PLANT-TARLAC",
+                    "PLANT-BATAAN",
+                    "PLANT-NUEVA-ECIJA",
+                    "PLANT-LA-UNION",
+                    "PLANT-ALBAY",
+
+                    "PLANT-ILOILO",
+                    "PLANT-BACOLOD",
+                    "PLANT-CEBU",
+                    "PLANT-MANDAUE",
+                    "PLANT-LAPU-LAPU",
+                    "PLANT-TACLOBAN",
+                    "PLANT-DUMAGUETE",
+                    "PLANT-TAGBILARAN",
+                    "PLANT-ROXAS",
+                    "PLANT-KALIBO",
+
+                    "PLANT-DAVAO",
+                    "PLANT-TAGUM",
+                    "PLANT-PANABO",
+                    "PLANT-GENERAL-SANTOS",
+                    "PLANT-CAGAYAN-DE-ORO",
+                    "PLANT-ILIGAN",
+                    "PLANT-BUTUAN",
+                    "PLANT-ZAMBOANGA",
+                    "PLANT-KORONADAL",
+                    "PLANT-PAGADIAN",
+                  ],
+              }
+      - name: order_qty
+        tests: [not_null]
+      - name: order_value_php
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+      - name: status
+        tests:
+          - accepted_values:
+              { values: ["Open", "In-Production", "Shipped", "Closed"] }
+
+  # ============================================================
+  # SUB_E: Real Estate
+  # ============================================================
+  - name: stg_sub_e_tenants
+    description: "Deduped SUB_E tenant master."
+    columns:
+      - name: tenant_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: tenant_id
+        tests: [not_null]
+      - name: business_type
+        tests:
+          - accepted_values:
+              {
+                values:
+                  [
+                    "retail-chain",
+                    "f&b",
+                    "professional-services",
+                    "individual",
+                    "co-working",
+                  ],
+              }
+      - name: is_active
+        tests: [not_null]
+
+  - name: stg_sub_e_leases
+    description: "Deduped, business-keyed SUB_E lease contracts."
+    columns:
+      - name: lease_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: contract_id
+        tests: [not_null]
+      - name: tenant_id
+        tests: [not_null]
+      - name: unit_type
+        tests:
+          - accepted_values:
+              {
+                values:
+                  ["retail-space", "office", "residential-condo", "warehouse"],
+              }
+      - name: monthly_rent_php
+        tests: [not_null]
+      - name: annual_rent_php
+        tests: [not_null]
+      - name: status
+        tests:
+          - accepted_values: { values: ["ACTIVE", "EXPIRED", "TERMINATED"] }
+
+  # ============================================================
+  # SUB_F: Energy & Power
+  # ============================================================
+  - name: stg_sub_f_accounts
+    description: "Deduped SUB_F energy account master."
+    columns:
+      - name: account_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: account_id
+        tests: [not_null]
+      - name: meter_id
+        tests: [not_null, unique]
+      - name: rate_class
+        tests:
+          - accepted_values:
+              { values: ["residential", "commercial", "industrial"] }
+      - name: is_active
+        tests: [not_null]
+
+  - name: stg_sub_f_energy_billing
+    description: "Deduped, business-keyed SUB_F energy billing records."
+    columns:
+      - name: billing_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: billing_id
+        tests: [not_null]
+      - name: account_ref
+        tests: [not_null]
+      - name: account_id
+        tests: [not_null]
+      - name: billing_period
+        tests: [not_null]
+      - name: usage_quantity
+        tests: [not_null]
+      - name: rate_class
+        tests:
+          - accepted_values:
+              { values: ["residential", "commercial", "industrial"] }
+      - name: amount_php
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  # ============================================================
+  # SUB_G: Water Utilities
+  # ============================================================
+  - name: stg_sub_g_accounts
+    description: "Deduped SUB_G water account master."
+    columns:
+      - name: account_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: account_id
+        tests: [not_null]
+      - name: connection_id
+        tests: [not_null, unique]
+      - name: tariff_class
+        tests:
+          - accepted_values:
+              {
+                values:
+                  ["residential", "commercial", "industrial", "government"],
+              }
+      - name: is_active
+        tests: [not_null]
+
+  - name: stg_sub_g_water_billing
+    description: "Deduped, business-keyed SUB_G water billing records."
+    columns:
+      - name: billing_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: billing_id
+        tests: [not_null]
+      - name: account_ref
+        tests: [not_null]
+      - name: account_id
+        tests: [not_null]
+      - name: billing_period
+        tests: [not_null]
+      - name: usage_quantity
+        tests: [not_null]
+      - name: tariff_class
+        tests:
+          - accepted_values:
+              {
+                values:
+                  ["residential", "commercial", "industrial", "government"],
+              }
+      - name: amount_php
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  # ============================================================
+  # SUB_H: Telecommunications
+  # ============================================================
+  - name: stg_sub_h_subscribers
+    description: "Deduped SUB_H subscriber master."
+    columns:
+      - name: subscriber_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: subscriber_id
+        tests: [not_null]
+      - name: plan_type
+        tests:
+          - accepted_values:
+              {
+                values:
+                  [
+                    "prepaid",
+                    "postpaid-basic",
+                    "postpaid-premium",
+                    "broadband",
+                  ],
+              }
+      - name: is_active
+        tests: [not_null]
+
+  - name: stg_sub_h_telco_usage
+    description: "Deduped, business-keyed SUB_H telco usage records."
+    columns:
+      - name: billing_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: usage_id
+        tests: [not_null]
+      - name: account_ref
+        tests: [not_null]
+      - name: billing_period
+        tests: [not_null]
+      - name: usage_quantity
+        tests: [not_null]
+      - name: plan_type
+        tests:
+          - accepted_values:
+              {
+                values:
+                  [
+                    "prepaid",
+                    "postpaid-basic",
+                    "postpaid-premium",
+                    "broadband",
+                  ],
+              }
+      - name: amount_php
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  # ============================================================
+  # SUB_I: Hospitality
+  # ============================================================
+  - name: stg_sub_i_guests
+    description: "Deduped SUB_I guest master."
+    columns:
+      - name: guest_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: guest_id
+        tests: [not_null]
+      - name: loyalty_tier
+        tests:
+          - accepted_values: { values: ["silver", "gold", "platinum", "none"] }
+      - name: is_active
+        tests: [not_null]
+
+  - name: stg_sub_i_hotel_bookings
+    description: "Deduped, business-keyed SUB_I hotel bookings."
+    columns:
+      - name: booking_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: booking_id
+        tests: [not_null]
+      - name: guest_id
+        tests: [not_null]
+      - name: room_type
+        tests:
+          - accepted_values:
+              { values: ["standard", "deluxe", "suite", "villa"] }
+      - name: nights
+        tests: [not_null]
+      - name: rate_php
+        tests: [not_null]
+      - name: occupancy_status
+        tests:
+          - accepted_values:
+              { values: ["confirmed", "checked-out", "cancelled", "no-show"] }
+      - name: channel
+        tests:
+          - accepted_values:
+              { values: ["direct", "ota-agoda", "ota-booking", "travel-agent"] }
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  # ============================================================
+  # SUB_J: Insurance
+  # ============================================================
+  - name: stg_sub_j_policyholders
+    description: "Deduped SUB_J policyholder master."
+    columns:
+      - name: policyholder_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: policyholder_id
+        tests: [not_null]
+      - name: occupation
+        tests:
+          - accepted_values:
+              {
+                values:
+                  [
+                    "employed",
+                    "self-employed",
+                    "business-owner",
+                    "professional",
+                    "retired",
+                  ],
+              }
+      - name: is_active
+        tests: [not_null]
+
+  - name: stg_sub_j_insurance_policies
+    description: "Deduped, business-keyed SUB_J insurance policies."
+    columns:
+      - name: policy_business_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: policy_id
+        tests: [not_null]
+      - name: policyholder_id
+        tests: [not_null]
+      - name: product_line
+        tests:
+          - accepted_values:
+              {
+                values:
+                  ["life", "health", "motor", "property", "bancassurance-life"],
+              }
+      - name: sum_insured_php
+        tests: [not_null]
+      - name: premium_php
+        tests: [not_null]
+      - name: policy_status
+        tests:
+          - accepted_values: { values: ["active", "lapsed", "cancelled"] }
+      - name: claims_ytd_php
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }

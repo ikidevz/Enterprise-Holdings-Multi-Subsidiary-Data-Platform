@@ -1,0 +1,424 @@
+version: 2
+models:
+  # ============================================================
+  # Dimensions
+  # ============================================================
+  - name: dim_date
+    columns:
+      - name: date_key
+        tests: [unique, not_null]
+      - name: calendar_date
+        tests: [unique, not_null]
+      - name: year
+        tests: [not_null]
+      - name: quarter
+        tests: [not_null]
+      - name: month
+        tests: [not_null]
+      - name: day_of_month
+        tests: [not_null]
+      - name: is_weekend
+        tests: [not_null]
+
+  - name: dim_subsidiary
+    columns:
+      - name: subsidiary_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [unique, not_null]
+      - name: subsidiary_name
+        tests: [not_null]
+      - name: sector_cluster
+        tests: [not_null]
+
+  - name: dim_group_entity
+    columns:
+      - name: subsidiary_code
+        tests: [unique, not_null]
+      - name: subsidiary_name
+        tests: [not_null]
+      - name: sector_cluster
+        tests: [not_null]
+      - name: parent_group
+        tests: [not_null]
+
+  - name: dim_customer
+    description: "Conformed SCD2 customer dimension across 7 subsidiaries."
+    columns:
+      - name: customer_key
+        tests: [unique, not_null]
+      - name: customer_hk
+        tests: [not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_name
+        tests: [not_null]
+      - name: region
+        tests: [not_null]
+      - name: is_active
+        tests: [not_null]
+      - name: dbt_valid_from
+        tests: [not_null]
+
+  - name: dim_billing_account
+    columns:
+      - name: billing_account_key
+        tests: [unique, not_null]
+      - name: billing_account_hk
+        tests: [not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: account_name
+        tests: [not_null]
+      - name: region
+        tests: [not_null]
+      - name: is_active
+        tests: [not_null]
+
+  - name: dim_product_service
+    columns:
+      - name: product_service_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: product_bk
+        tests: [not_null]
+      - name: source_subsidiary
+        tests:
+          - accepted_values: { values: ["SUB_A", "SUB_D"] }
+
+  - name: dim_geography
+    columns:
+      - name: geography_key
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: location_name
+        tests: [not_null]
+      - name: location_type
+        tests:
+          - accepted_values: { values: ["region", "city", "plant", "property"] }
+
+  # ============================================================
+  # Facts
+  # ============================================================
+  - name: fct_sales
+    columns:
+      - name: sales_business_key
+        tests: [not_null]
+      - name: date_key
+        tests:
+          - relationships: { to: ref('dim_date'), field: date_key }
+      - name: subsidiary_key
+        tests:
+          - relationships: { to: ref('dim_subsidiary'), field: subsidiary_key }
+      - name: customer_key
+        tests:
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: product_service_key
+        tests:
+          - relationships:
+              { to: ref('dim_product_service'), field: product_service_key }
+      - name: qty
+        tests: [not_null]
+      - name: net_sales
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  - name: fct_shipments
+    columns:
+      - name: shipment_business_key
+        tests: [not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_key
+        tests:
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: ship_date
+        tests: [not_null]
+      - name: delay_days
+        tests: [not_null]
+      - name: total_revenue
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  - name: fct_loans
+    columns:
+      - name: loan_business_key
+        tests: [not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_key
+        tests:
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: loan_type
+        tests:
+          - accepted_values:
+              { values: ["personal", "auto", "housing", "sme-working-capital"] }
+      - name: outstanding_balance
+        tests: [not_null]
+      - name: days_past_due
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  - name: fct_orders
+    columns:
+      - name: order_business_key
+        tests: [not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_key
+        tests:
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: order_qty
+        tests: [not_null]
+      - name: order_value_php
+        tests: [not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              { values: ["Open", "In-Production", "Shipped", "Closed"] }
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  - name: fct_leases
+    columns:
+      - name: lease_business_key
+        tests: [not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_key
+        tests:
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: monthly_rent_php
+        tests: [not_null]
+      - name: annual_rent_php
+        tests: [not_null]
+      - name: status
+        tests:
+          - accepted_values: { values: ["ACTIVE", "EXPIRED", "TERMINATED"] }
+
+  - name: fct_recurring_billing
+    description: "Shared grain across SUB_F Energy / SUB_G Water / SUB_H Telco."
+    columns:
+      - name: subsidiary_code
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('dim_group_entity'), field: subsidiary_code }
+      - name: billing_account_key
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('dim_billing_account'), field: billing_account_key }
+      - name: billing_period
+        tests: [not_null]
+      - name: usage_quantity
+        tests: [not_null]
+      - name: amount_php
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  - name: fct_hotel_bookings
+    columns:
+      - name: booking_id
+        tests: [not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_key
+        tests:
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: room_type
+        tests:
+          - accepted_values:
+              { values: ["standard", "deluxe", "suite", "villa"] }
+      - name: rate_php
+        tests: [not_null]
+      - name: occupancy_status
+        tests:
+          - accepted_values:
+              { values: ["confirmed", "checked-out", "cancelled", "no-show"] }
+      - name: channel
+        tests:
+          - accepted_values:
+              { values: ["direct", "ota-agoda", "ota-booking", "travel-agent"] }
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  - name: fct_insurance_policies
+    columns:
+      - name: policy_id
+        tests: [not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_key
+        tests:
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: product_line
+        tests:
+          - accepted_values:
+              {
+                values:
+                  ["life", "health", "motor", "property", "bancassurance-life"],
+              }
+      - name: premium_php
+        tests: [not_null]
+      - name: policy_status
+        tests:
+          - accepted_values: { values: ["active", "lapsed", "cancelled"] }
+      - name: currency
+        tests:
+          - accepted_values: { values: ["PHP"] }
+
+  - name: fct_group_consolidated
+    description: "Cross-subsidiary rollup, common measures only."
+    columns:
+      - name: subsidiary_code
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('dim_group_entity'), field: subsidiary_code }
+      - name: business_date
+        tests: [not_null]
+      - name: revenue_php
+        tests: [not_null]
+
+  # ============================================================
+  # Expanded models (§3.9) — identity resolution + 3 new fact tables
+  # ============================================================
+  - name: dim_customer_identity
+    description: "Resolves the same real person across subsidiaries via matched email — customer_key alone is subsidiary-scoped and cannot do this."
+    columns:
+      - name: customer_key
+        tests:
+          - unique
+          - not_null
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: customer_identity_key
+        tests: [not_null]
+      - name: email_key
+        tests: [not_null]
+      - name: sectors_matched
+        tests: [not_null]
+      - name: is_cross_subsidiary_match
+        tests: [not_null]
+
+  - name: fct_customer_360
+    description: "Accumulating aggregate fact, one row per resolved customer_identity_key."
+    columns:
+      - name: customer_identity_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              { to: ref('dim_customer_identity'), field: customer_identity_key }
+      - name: sectors_engaged
+        tests: [not_null]
+      - name: lifetime_value_php
+        tests: [not_null]
+      - name: first_engagement_date
+        tests: [not_null]
+      - name: last_engagement_date
+        tests: [not_null]
+      - name: engagement_span_days
+        tests: [not_null]
+
+  - name: fct_group_consolidated_monthly
+    description: "Periodic snapshot fact — revenue pre-aggregated to (subsidiary_code, year_month) grain."
+    columns:
+      - name: subsidiary_code
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('dim_group_entity'), field: subsidiary_code }
+      - name: year_month
+        tests: [not_null]
+      - name: revenue_php
+        tests: [not_null]
+      - name: active_customers
+        tests: [not_null]
+      - name: transaction_count
+        tests: [not_null]
+
+  - name: fct_ar_aging_snapshot
+    description: "Periodic snapshot fact, SUB_C credit risk — one row per loan as of the latest dbt run's snapshot_date."
+    columns:
+      - name: loan_business_key
+        tests:
+          - not_null
+          - relationships: { to: ref('fct_loans'), field: loan_business_key }
+      - name: snapshot_date
+        tests: [not_null]
+      - name: subsidiary_code
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('dim_group_entity'), field: subsidiary_code }
+      - name: customer_key
+        tests:
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: outstanding_balance
+        tests: [not_null]
+      - name: days_past_due
+        tests: [not_null]
+      - name: aging_bucket
+        tests:
+          - not_null
+          - accepted_values:
+              {
+                values:
+                  [
+                    "current",
+                    "1-30_days",
+                    "31-60_days",
+                    "61-90_days",
+                    "90_plus_days",
+                  ],
+              }
+
+  - name: feat_customer_rfm
+    description: "RFM feature table per customer per subsidiary — frequency, monetary value, recency. Feeds the customer segmentation notebook (Data Science Blueprint §4)."
+    columns:
+      - name: customer_key
+        tests:
+          - not_null
+          - relationships: { to: ref('dim_customer'), field: customer_key }
+      - name: subsidiary_code
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('dim_group_entity'), field: subsidiary_code }
+      - name: frequency
+        tests: [not_null]
+      - name: monetary_total
+        tests: [not_null]
+      - name: recency_days
+        tests: [not_null]
+
+  - name: feat_customer_sector_basket
+    description: "Customer (resolved identity) x subsidiary engagement matrix. Feeds cross-sector association rules (§5) and the next-best-offer recommendation engine (§11d) in the Data Science Blueprint."
+    columns:
+      - name: group_customer_key
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('dim_customer_identity'), field: customer_identity_key }
+      - name: subsidiary_code
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('dim_group_entity'), field: subsidiary_code }
+      - name: has_engagement
+        tests:
+          - not_null
+          - accepted_values: { values: [1] }

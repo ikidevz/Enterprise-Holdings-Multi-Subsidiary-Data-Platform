@@ -1,0 +1,176 @@
+version: 2
+models:
+  # ============================================================
+  # Hubs
+  # ============================================================
+  - name: hub_customer
+    description: "Conformed customer hub across all 7 customer-bearing subsidiaries."
+    columns:
+      - name: customer_hk
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: customer_bk
+        tests: [not_null]
+      - name: record_source
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  - name: hub_billing_account
+    description: "Conformed billing-account hub across SUB_F/G/H."
+    columns:
+      - name: billing_account_hk
+        tests: [unique, not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: account_bk
+        tests: [not_null]
+      - name: record_source
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  # ============================================================
+  # Satellites
+  # ============================================================
+  - name: sat_customer_attributes
+    description: "Hash-diff versioned attribute history for hub_customer, conformed across 7 subsidiaries."
+    columns:
+      - name: customer_hk
+        tests:
+          - not_null
+          - relationships: { to: ref('hub_customer'), field: customer_hk }
+      - name: hash_diff
+        tests: [not_null]
+      - name: customer_name
+        tests: [not_null]
+      - name: region
+        tests: [not_null]
+      - name: is_active
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  - name: sat_billing_account_attributes
+    description: "Hash-diff versioned attribute history for hub_billing_account."
+    columns:
+      - name: billing_account_hk
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('hub_billing_account'), field: billing_account_hk }
+      - name: hash_diff
+        tests: [not_null]
+      - name: subsidiary_code
+        tests: [not_null]
+      - name: account_name
+        tests: [not_null]
+      - name: region
+        tests: [not_null]
+      - name: is_active
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  # ============================================================
+  # Links
+  # ============================================================
+  - name: link_customer_transaction
+    description: "SUB_A customer <-> sales transaction link."
+    columns:
+      - name: link_hk
+        tests: [unique, not_null]
+      - name: customer_hk
+        tests:
+          - not_null
+          - relationships: { to: ref('hub_customer'), field: customer_hk }
+      - name: sales_business_key
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  - name: link_customer_order
+    description: "SUB_D customer <-> sales order link."
+    columns:
+      - name: link_hk
+        tests: [unique, not_null]
+      - name: customer_hk
+        tests:
+          - not_null
+          - relationships: { to: ref('hub_customer'), field: customer_hk }
+      - name: order_business_key
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  - name: link_customer_loan
+    description: "SUB_C borrower <-> loan link."
+    columns:
+      - name: link_hk
+        tests: [unique, not_null]
+      - name: customer_hk
+        tests:
+          - not_null
+          - relationships: { to: ref('hub_customer'), field: customer_hk }
+      - name: loan_business_key
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  - name: link_customer_lease
+    description: "SUB_E tenant <-> lease link."
+    columns:
+      - name: link_hk
+        tests: [unique, not_null]
+      - name: customer_hk
+        tests:
+          - not_null
+          - relationships: { to: ref('hub_customer'), field: customer_hk }
+      - name: lease_business_key
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  - name: link_customer_booking
+    description: "SUB_I guest <-> hotel booking link."
+    columns:
+      - name: link_hk
+        tests: [unique, not_null]
+      - name: customer_hk
+        tests:
+          - not_null
+          - relationships: { to: ref('hub_customer'), field: customer_hk }
+      - name: booking_business_key
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  - name: link_customer_policy
+    description: "SUB_J policyholder <-> insurance policy link."
+    columns:
+      - name: link_hk
+        tests: [unique, not_null]
+      - name: customer_hk
+        tests:
+          - not_null
+          - relationships: { to: ref('hub_customer'), field: customer_hk }
+      - name: policy_business_key
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]
+
+  - name: link_billing_account_transaction
+    description: "SUB_F/G/H billing account <-> billing transaction link."
+    columns:
+      - name: link_hk
+        tests: [unique, not_null]
+      - name: billing_account_hk
+        tests:
+          - not_null
+          - relationships:
+              { to: ref('hub_billing_account'), field: billing_account_hk }
+      - name: billing_business_key
+        tests: [not_null]
+      - name: load_ts
+        tests: [not_null]

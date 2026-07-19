@@ -1,0 +1,722 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: enterprise_holdings_dw
+    schema: bronze
+    description: >
+      Raw, immutable, append-only landing tables for all 10 SCHI subsidiaries.
+      Loaded by scripts/load_bronze.py, control-table-driven off
+      control.ingestion_config. Never updated or deleted in place.
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: { count: 26, period: hour }
+      error_after: { count: 50, period: hour }
+    tables:
+      # ============================================================
+      # SUB_A: Retail
+      # ============================================================
+      - name: raw_sub_a_sales
+        description: "SUB_A POS sales transactions, incremental on updated_at."
+        columns:
+          - name: order_id
+            tests: [not_null]
+          - name: order_date
+            tests: [not_null]
+          - name: customer_id
+            tests: [not_null]
+          - name: product_sku
+            tests: [not_null]
+          - name: channel
+            tests:
+              - not_null
+              - accepted_values:
+                  { values: ["in-store", "online", "mobile-app"] }
+          - name: category
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      ["grocery", "apparel", "electronics", "home", "beauty"],
+                  }
+          - name: region
+            tests: [not_null]
+          - name: qty
+            tests: [not_null]
+          - name: unit_price
+            tests: [not_null]
+          - name: net_sales
+            tests: [not_null]
+          - name: currency
+            tests:
+              - not_null
+              - accepted_values: { values: ["PHP"] }
+          - name: updated_at
+            tests: [not_null]
+
+      - name: raw_sub_a_customers
+        description: "SUB_A customer master, FULL load strategy."
+        columns:
+          - name: customer_id
+            tests: [not_null]
+          - name: full_name
+            tests: [not_null]
+          - name: email
+            tests: [not_null]
+          - name: region
+            tests: [not_null]
+          - name: segment
+            tests:
+              - not_null
+              - accepted_values:
+                  { values: ["VIP", "Regular", "New", "At-Risk"] }
+          - name: join_date
+            tests: [not_null]
+          - name: is_active
+            tests: [not_null]
+
+      # ============================================================
+      # SUB_B: Logistics
+      # ============================================================
+      - name: raw_sub_b_clients
+        description: "SUB_B client master (shipping customers), FULL load strategy."
+        columns:
+          - name: client_id
+            tests: [not_null]
+          - name: company_name
+            tests: [not_null]
+          - name: industry
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "retail",
+                        "manufacturing",
+                        "fmcg",
+                        "pharma",
+                        "e-commerce",
+                      ],
+                  }
+          - name: region
+            tests: [not_null]
+          - name: contact_email
+            tests: [not_null]
+          - name: onboarded_date
+            tests: [not_null]
+          - name: is_active
+            tests: [not_null]
+
+      - name: raw_sub_b_shipments
+        description: "SUB_B shipment transactions, incremental on modified_ts."
+        columns:
+          - name: shipment_id
+            tests: [not_null]
+          - name: client_id
+            tests: [not_null]
+          - name: origin_city
+            tests: [not_null]
+          - name: dest_city
+            tests: [not_null]
+          - name: service_type
+            tests:
+              - not_null
+              - accepted_values:
+                  { values: ["standard", "express", "same-day", "freight"] }
+          - name: ship_date
+            tests: [not_null]
+          - name: delay_days
+            tests: [not_null]
+          - name: weight_kg
+            tests: [not_null]
+          - name: freight_revenue
+            tests: [not_null]
+          - name: total_revenue
+            tests: [not_null]
+          - name: currency
+            tests:
+              - not_null
+              - accepted_values: { values: ["PHP"] }
+          - name: modified_ts
+            tests: [not_null]
+
+      # ============================================================
+      # SUB_C: Financial Services
+      # ============================================================
+      - name: raw_sub_c_borrowers
+        description: "SUB_C borrower master, FULL load strategy."
+        columns:
+          - name: borrower_id
+            tests: [not_null]
+          - name: full_name
+            tests: [not_null]
+          - name: email
+            tests: [not_null]
+          - name: region
+            tests: [not_null]
+          - name: employment_type
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      ["employed", "self-employed", "business-owner", "ofw"],
+                  }
+          - name: credit_score
+            tests: [not_null]
+          - name: join_date
+            tests: [not_null]
+          - name: is_active
+            tests: [not_null]
+
+      - name: raw_sub_c_loans
+        description: "SUB_C loan accounts, incremental on last_updated."
+        columns:
+          - name: loan_id
+            tests: [not_null]
+          - name: borrower_id
+            tests: [not_null]
+          - name: loan_type
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      ["personal", "auto", "housing", "sme-working-capital"],
+                  }
+          - name: origination_date
+            tests: [not_null]
+          - name: maturity_date
+            tests: [not_null]
+          - name: term_months
+            tests: [not_null]
+          - name: principal_amount
+            tests: [not_null]
+          - name: interest_rate
+            tests: [not_null]
+          - name: outstanding_balance
+            tests: [not_null]
+          - name: loan_status
+            tests:
+              - not_null
+              - accepted_values:
+                  { values: ["current", "past-due", "written-off"] }
+          - name: days_past_due
+            tests: [not_null]
+          - name: currency
+            tests:
+              - not_null
+              - accepted_values: { values: ["PHP"] }
+          - name: last_updated
+            tests: [not_null]
+
+      # ============================================================
+      # SUB_D: Industrials
+      # ============================================================
+      - name: raw_sub_d_customers
+        description: "SUB_D SAP customer master, FULL load strategy."
+        columns:
+          - name: customer_id
+            tests: [not_null]
+          - name: company_name
+            tests: [not_null]
+          - name: industry
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "construction",
+                        "automotive",
+                        "electronics-oem",
+                        "agri-processing",
+                      ],
+                  }
+          - name: region
+            tests: [not_null]
+          - name: credit_limit_php
+            tests: [not_null]
+          - name: payment_terms
+            tests:
+              - not_null
+              - accepted_values: { values: ["NET30", "NET45", "NET60", "COD"] }
+          - name: is_active
+            tests: [not_null]
+
+      - name: raw_sub_d_orders
+        description: "SUB_D SAP sales orders, incremental on change_date."
+        columns:
+          - name: order_num
+            tests: [not_null]
+          - name: customer_id
+            tests: [not_null]
+          - name: material_id
+            tests: [not_null]
+          - name: plant
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "PLANT-BATANGAS",
+                        "PLANT-LAGUNA",
+                        "PLANT-CAVITE",
+                        "PLANT-BULACAN",
+                        "PLANT-PAMPANGA",
+                        "PLANT-TARLAC",
+                        "PLANT-BATAAN",
+                        "PLANT-NUEVA-ECIJA",
+                        "PLANT-LA-UNION",
+                        "PLANT-ALBAY",
+
+                        "PLANT-ILOILO",
+                        "PLANT-BACOLOD",
+                        "PLANT-CEBU",
+                        "PLANT-MANDAUE",
+                        "PLANT-LAPU-LAPU",
+                        "PLANT-TACLOBAN",
+                        "PLANT-DUMAGUETE",
+                        "PLANT-TAGBILARAN",
+                        "PLANT-ROXAS",
+                        "PLANT-KALIBO",
+
+                        "PLANT-DAVAO",
+                        "PLANT-TAGUM",
+                        "PLANT-PANABO",
+                        "PLANT-GENERAL-SANTOS",
+                        "PLANT-CAGAYAN-DE-ORO",
+                        "PLANT-ILIGAN",
+                        "PLANT-BUTUAN",
+                        "PLANT-ZAMBOANGA",
+                        "PLANT-KORONADAL",
+                        "PLANT-PAGADIAN",
+                      ],
+                  }
+          - name: order_date
+            tests: [not_null]
+          - name: order_qty
+            tests: [not_null]
+          - name: net_price
+            tests: [not_null]
+          - name: order_value_php
+            tests: [not_null]
+          - name: currency
+            tests:
+              - not_null
+              - accepted_values: { values: ["PHP"] }
+          - name: status
+            tests:
+              - not_null
+              - accepted_values:
+                  { values: ["Open", "In-Production", "Shipped", "Closed"] }
+          - name: change_date
+            tests: [not_null]
+
+      # ============================================================
+      # SUB_E: Real Estate
+      # ============================================================
+      - name: raw_sub_e_tenants
+        description: "SUB_E tenant master, FULL load strategy."
+        columns:
+          - name: tenant_id
+            tests: [not_null]
+          - name: tenant_name
+            tests: [not_null]
+          - name: business_type
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "retail-chain",
+                        "f&b",
+                        "professional-services",
+                        "individual",
+                        "co-working",
+                      ],
+                  }
+          - name: contact_email
+            tests: [not_null]
+          - name: region
+            tests: [not_null]
+          - name: is_active
+            tests: [not_null]
+
+      - name: raw_sub_e_leases
+        description: "SUB_E lease contracts, FULL load strategy."
+        columns:
+          - name: contract_id
+            tests: [not_null]
+          - name: property_id
+            tests: [not_null]
+          - name: tenant_id
+            tests: [not_null]
+          - name: unit_type
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "retail-space",
+                        "office",
+                        "residential-condo",
+                        "warehouse",
+                      ],
+                  }
+          - name: lease_type
+            tests:
+              - not_null
+              - accepted_values: { values: ["fixed", "renewable"] }
+          - name: area_sqm
+            tests: [not_null]
+          - name: start_date
+            tests: [not_null]
+          - name: end_date
+            tests: [not_null]
+          - name: term_years
+            tests: [not_null]
+          - name: monthly_rent_php
+            tests: [not_null]
+          - name: annual_rent_php
+            tests: [not_null]
+          - name: status
+            tests:
+              - not_null
+              - accepted_values: { values: ["ACTIVE", "EXPIRED", "TERMINATED"] }
+          - name: city
+            tests: [not_null]
+
+      # ============================================================
+      # SUB_F: Energy & Power
+      # ============================================================
+      - name: raw_sub_f_accounts
+        description: "SUB_F energy account master, FULL load strategy."
+        columns:
+          - name: account_id
+            tests: [not_null]
+          - name: account_name
+            tests: [not_null]
+          - name: meter_id
+            tests: [not_null, unique]
+          - name: region
+            tests: [not_null]
+          - name: rate_class
+            tests:
+              - not_null
+              - accepted_values:
+                  { values: ["residential", "commercial", "industrial"] }
+          - name: connection_date
+            tests: [not_null]
+          - name: is_active
+            tests: [not_null]
+
+      - name: raw_sub_f_energy_billing
+        description: "SUB_F energy billing cycles, incremental on updated_at."
+        columns:
+          - name: billing_id
+            tests: [not_null]
+          - name: meter_id
+            tests: [not_null]
+          - name: account_id
+            tests: [not_null]
+          - name: billing_period
+            tests: [not_null]
+          - name: kwh_consumed
+            tests: [not_null]
+          - name: rate_class
+            tests:
+              - not_null
+              - accepted_values:
+                  { values: ["residential", "commercial", "industrial"] }
+          - name: amount_php
+            tests: [not_null]
+          - name: currency
+            tests:
+              - not_null
+              - accepted_values: { values: ["PHP"] }
+          - name: updated_at
+            tests: [not_null]
+
+      # ============================================================
+      # SUB_G: Water Utilities
+      # ============================================================
+      - name: raw_sub_g_accounts
+        description: "SUB_G water account master, FULL load strategy."
+        columns:
+          - name: account_id
+            tests: [not_null]
+          - name: account_name
+            tests: [not_null]
+          - name: connection_id
+            tests: [not_null, unique]
+          - name: region
+            tests: [not_null]
+          - name: tariff_class
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      ["residential", "commercial", "industrial", "government"],
+                  }
+          - name: connection_date
+            tests: [not_null]
+          - name: is_active
+            tests: [not_null]
+
+      - name: raw_sub_g_water_billing
+        description: "SUB_G water billing cycles, incremental on updated_at."
+        columns:
+          - name: billing_id
+            tests: [not_null]
+          - name: connection_id
+            tests: [not_null]
+          - name: account_id
+            tests: [not_null]
+          - name: billing_period
+            tests: [not_null]
+          - name: cubic_meters_consumed
+            tests: [not_null]
+          - name: tariff_class
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      ["residential", "commercial", "industrial", "government"],
+                  }
+          - name: amount_php
+            tests: [not_null]
+          - name: currency
+            tests:
+              - not_null
+              - accepted_values: { values: ["PHP"] }
+          - name: updated_at
+            tests: [not_null]
+
+      # ============================================================
+      # SUB_H: Telecommunications
+      # ============================================================
+      - name: raw_sub_h_subscribers
+        description: "SUB_H subscriber master, FULL load strategy."
+        columns:
+          - name: subscriber_id
+            tests: [not_null]
+          - name: full_name
+            tests: [not_null]
+          - name: email
+            tests: [not_null]
+          - name: region
+            tests: [not_null]
+          - name: plan_type
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "prepaid",
+                        "postpaid-basic",
+                        "postpaid-premium",
+                        "broadband",
+                      ],
+                  }
+          - name: activation_date
+            tests: [not_null]
+          - name: is_active
+            tests: [not_null]
+
+      - name: raw_sub_h_telco_usage
+        description: "SUB_H subscriber usage/billing cycles, incremental on updated_at."
+        columns:
+          - name: usage_id
+            tests: [not_null]
+          - name: subscriber_id
+            tests: [not_null]
+          - name: plan_type
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "prepaid",
+                        "postpaid-basic",
+                        "postpaid-premium",
+                        "broadband",
+                      ],
+                  }
+          - name: billing_cycle
+            tests: [not_null]
+          - name: data_used_gb
+            tests: [not_null]
+          - name: amount_php
+            tests: [not_null]
+          - name: currency
+            tests:
+              - not_null
+              - accepted_values: { values: ["PHP"] }
+          - name: updated_at
+            tests: [not_null]
+
+      # ============================================================
+      # SUB_I: Hospitality
+      # ============================================================
+      - name: raw_sub_i_guests
+        description: "SUB_I guest master, FULL load strategy."
+        columns:
+          - name: guest_id
+            tests: [not_null]
+          - name: full_name
+            tests: [not_null]
+          - name: email
+            tests: [not_null]
+          - name: region
+            tests: [not_null]
+          - name: loyalty_tier
+            tests:
+              - not_null
+              - accepted_values:
+                  { values: ["silver", "gold", "platinum", "none"] }
+          - name: join_date
+            tests: [not_null]
+          - name: is_active
+            tests: [not_null]
+
+      - name: raw_sub_i_hotel_bookings
+        description: "SUB_I hotel bookings, incremental on updated_at."
+        columns:
+          - name: booking_id
+            tests: [not_null]
+          - name: guest_id
+            tests: [not_null]
+          - name: property_code
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "HOLDINGS-BORACAY",
+                        "HOLDINGS-BGC",
+                        "HOLDINGS-CEBU",
+                        "HOLDINGS-BAGUIO",
+                        "HOLDINGS-DAVAO",
+                      ],
+                  }
+          - name: room_type
+            tests:
+              - not_null
+              - accepted_values:
+                  { values: ["standard", "deluxe", "suite", "villa"] }
+          - name: checkin_date
+            tests: [not_null]
+          - name: checkout_date
+            tests: [not_null]
+          - name: nights
+            tests: [not_null]
+          - name: rate_php
+            tests: [not_null]
+          - name: occupancy_status
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      ["confirmed", "checked-out", "cancelled", "no-show"],
+                  }
+          - name: channel
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      ["direct", "ota-agoda", "ota-booking", "travel-agent"],
+                  }
+          - name: currency
+            tests:
+              - not_null
+              - accepted_values: { values: ["PHP"] }
+          - name: updated_at
+            tests: [not_null]
+
+      # ============================================================
+      # SUB_J: Insurance
+      # ============================================================
+      - name: raw_sub_j_policyholders
+        description: "SUB_J policyholder master, FULL load strategy."
+        columns:
+          - name: policyholder_id
+            tests: [not_null]
+          - name: full_name
+            tests: [not_null]
+          - name: email
+            tests: [not_null]
+          - name: region
+            tests: [not_null]
+          - name: occupation
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "employed",
+                        "self-employed",
+                        "business-owner",
+                        "professional",
+                        "retired",
+                      ],
+                  }
+          - name: join_date
+            tests: [not_null]
+          - name: is_active
+            tests: [not_null]
+
+      - name: raw_sub_j_insurance_policies
+        description: "SUB_J insurance policies, incremental on updated_at."
+        columns:
+          - name: policy_id
+            tests: [not_null]
+          - name: policyholder_id
+            tests: [not_null]
+          - name: product_line
+            tests:
+              - not_null
+              - accepted_values:
+                  {
+                    values:
+                      [
+                        "life",
+                        "health",
+                        "motor",
+                        "property",
+                        "bancassurance-life",
+                      ],
+                  }
+          - name: sum_insured_php
+            tests: [not_null]
+          - name: premium_php
+            tests: [not_null]
+          - name: policy_status
+            tests:
+              - not_null
+              - accepted_values: { values: ["active", "lapsed", "cancelled"] }
+          - name: issue_date
+            tests: [not_null]
+          - name: expiry_date
+            tests: [not_null]
+          - name: claims_ytd_php
+            tests: [not_null]
+          - name: currency
+            tests:
+              - not_null
+              - accepted_values: { values: ["PHP"] }
+          - name: updated_at
+            tests: [not_null]
