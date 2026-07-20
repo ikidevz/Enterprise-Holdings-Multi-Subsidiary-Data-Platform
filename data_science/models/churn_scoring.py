@@ -4,13 +4,18 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import roc_auc_score
 
 
-def build_churn_features(billing_df: pd.DataFrame, accounts_df: pd.DataFrame) -> pd.DataFrame:
+def build_churn_features(billing_df: pd.DataFrame, accounts_df: pd.DataFrame,
+                         churn_window_days: int = 60) -> pd.DataFrame:
     """
     billing_df: rows from fct_recurring_billing, one per (billing_account_key, billing_period).
-    accounts_df: dim_billing_account rows (account_name, region, plan_class) — joined in so the
-    model has a real segmentation signal (plan/rate/tariff class) instead of usage numbers alone.
-    Builds a rolling usage-trend feature per account, labeled as churned if no
-    billing record appears in the most recent period.
+    accounts_df: dim_billing_account rows (account_name, region, plan_class).
+
+    churn_window_days: an account is labeled churned if its last billing record is
+    more than this many days older than the dataset's latest period — a real recency
+    cutoff, not a tie against the single most-recent date in the whole dataset.
+    Comparing against the exact global max (the previous version) meant only the one
+    account that happened to tie that date could ever be labeled "not churned,"
+    collapsing the label to a single class almost every run.
     """
     billing_df = billing_df.sort_values(
         ["billing_account_key", "billing_period"])
@@ -19,9 +24,11 @@ def build_churn_features(billing_df: pd.DataFrame, accounts_df: pd.DataFrame) ->
             "usage_quantity"].pct_change()
     )
     latest_period = billing_df["billing_period"].max()
+    cutoff = latest_period - pd.Timedelta(days=churn_window_days)
+
     last_seen = billing_df.groupby("billing_account_key")[
         "billing_period"].max()
-    churn_label = (last_seen < latest_period).astype(int).rename("is_churned")
+    churn_label = (last_seen < cutoff).astype(int).rename("is_churned")
 
     features = (
         billing_df.groupby("billing_account_key")
@@ -36,6 +43,13 @@ def build_churn_features(billing_df: pd.DataFrame, accounts_df: pd.DataFrame) ->
 
 
 def train_churn_model(features_df: pd.DataFrame):
+    if features_df["is_churned"].nunique() < 2:
+        raise ValueError(
+            "is_churned has only one class present — try widening or narrowing "
+            "churn_window_days in build_churn_features() so the recency cutoff "
+            "actually splits the account population into both classes."
+        )
+
     plan_dummies = pd.get_dummies(
         features_df["plan_class"].fillna("unknown"), prefix="plan")
     X = pd.concat([features_df[["avg_usage", "usage_trend",

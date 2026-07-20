@@ -20,7 +20,8 @@ select
     l.annual_rent_php,
     l.security_deposit,
     l.rent_escalation_pct,
-    l.status
+    l.status,
+    l.city
 from {{ ref('stg_sub_e_leases') }} l
 join {{ ref('dim_customer') }} cust 
     on cust.customer_hk = {{ dbt_utils.generate_surrogate_key(['l.subsidiary_code', 'l.tenant_id']) }} 

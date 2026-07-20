@@ -7,8 +7,9 @@
 }}
 select
     s.shipment_business_key, 
-    s.subsidiary_code, 
+    s.subsidiary_code,
     cust.customer_key, 
+    s.service_type, 
     s.ship_date, 
     s.expected_del, 
     s.actual_del,

@@ -112,6 +112,11 @@ with DAG(
     def dbt_test():
         _dbt("test")
 
+    @task
+    def run_pipeline(**kwargs):
+        run_id = kwargs["run_id"]
+        _run("record_pipeline_run.py", run_id, "success")
+
     t_generate = generate_source_files()
     t_seeds = generate_seeds()
     t_init = load_init_snowflake()
@@ -124,5 +129,6 @@ with DAG(
     t_marts = dbt_run_marts()
     t_snapshot = dbt_snapshot()
     t_test = dbt_test()
+    t_run_pipeline = run_pipeline()
 
-    [t_generate, t_seeds] >> t_init >> t_bronze >> t_ingest >> t_deps >> t_seed >> t_staging >> t_integration >> t_snapshot >> t_marts >> t_test
+    [t_generate, t_seeds] >> t_init >> t_bronze >> t_ingest >> t_deps >> t_seed >> t_staging >> t_integration >> t_snapshot >> t_marts >> t_test >> t_run_pipeline

@@ -13,9 +13,11 @@ select
     sub.subsidiary_code, 
     cust.customer_key, 
     prod.product_service_key,
+    s.channel,
     s.category,
     s.qty, 
-    s.unit_price, 
+    s.unit_price,
+    s.discount_pct, 
     s.net_sales, 
     s.currency, 
     s.order_date
